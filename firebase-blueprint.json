@@ -1,0 +1,112 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and platform settings",
+      "type": "object",
+      "properties": {
+        "user_id": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "tariff_wb": { "type": "string" },
+        "tariff_ozon": { "type": "string" },
+        "wb_api_key": { "type": "string" },
+        "warehouse_id": { "type": "string" },
+        "ozon_client_id": { "type": "string" },
+        "ozon_api_key": { "type": "string" },
+        "warehouse_id_ozon": { "type": "string" },
+        "markup_fix_wb": { "type": "integer" },
+        "markup_percent_wb": { "type": "integer" },
+        "purchase_price_type_wb": { "type": "string" },
+        "min_stock_wb": { "type": "integer" },
+        "auto_sync_enabled_wb": { "type": "integer" },
+        "markup_fix_ozon": { "type": "integer" },
+        "markup_percent_ozon": { "type": "integer" },
+        "purchase_price_type_ozon": { "type": "string" },
+        "min_stock_ozon": { "type": "integer" },
+        "auto_sync_enabled_ozon": { "type": "integer" },
+        "subscription_expires_wb": { "type": "string" },
+        "subscription_expires_ozon": { "type": "string" },
+        "last_sync_wb": { "type": "string" },
+        "last_sync_ozon": { "type": "string" },
+        "stock_reset_done_wb": { "type": "integer" },
+        "stock_reset_done_ozon": { "type": "integer" }
+      },
+      "required": ["user_id"]
+    },
+    "Item": {
+      "title": "Item",
+      "description": "Product item for synchronization",
+      "type": "object",
+      "properties": {
+        "user_id": { "type": "string" },
+        "art": { "type": "string" },
+        "barcode": { "type": "string" },
+        "art_wb": { "type": "string" },
+        "offer_id": { "type": "string" },
+        "last_stock": { "type": "integer" },
+        "sima_stock": { "type": "integer" },
+        "sima_price": { "type": "number" },
+        "is_active": { "type": "integer" }
+      },
+      "required": ["user_id", "art"]
+    },
+    "Log": {
+      "title": "Log",
+      "description": "Synchronization log entry",
+      "type": "object",
+      "properties": {
+        "user_id": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "action": { "type": "string" },
+        "status": { "type": "string" },
+        "message": { "type": "string" }
+      },
+      "required": ["user_id", "timestamp", "action", "status"]
+    },
+    "PromoCode": {
+      "title": "PromoCode",
+      "description": "Tariff promo code",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "tariff": { "type": "string" },
+        "platform": { "type": "string" },
+        "expires_at": { "type": "string", "format": "date-time" },
+        "is_used": { "type": "integer" }
+      },
+      "required": ["code", "tariff", "expires_at"]
+    },
+    "GlobalSetting": {
+      "title": "GlobalSetting",
+      "description": "Global application setting",
+      "type": "object",
+      "properties": {
+        "key": { "type": "string" },
+        "value": { "type": "string" }
+      },
+      "required": ["key", "value"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/users/{userId}/items/{itemId}": {
+      "schema": "Item",
+      "description": "User items"
+    },
+    "/users/{userId}/logs/{logId}": {
+      "schema": "Log",
+      "description": "User logs"
+    },
+    "/promo_codes/{code}": {
+      "schema": "PromoCode",
+      "description": "Promo codes"
+    },
+    "/global_settings/{key}": {
+      "schema": "GlobalSetting",
+      "description": "Global settings"
+    }
+  }
+}

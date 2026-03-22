@@ -1,0 +1,163 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: userId
+    // Fields:
+    //   - user_id: string (required)
+    //   - email: string (optional)
+    //   - tariff_wb: string (optional)
+    //   - tariff_ozon: string (optional)
+    //   - wb_api_key: string (optional)
+    //   - warehouse_id: string (optional)
+    //   - ozon_client_id: string (optional)
+    //   - ozon_api_key: string (optional)
+    //   - warehouse_id_ozon: string (optional)
+    //   - markup_fix_wb: int (optional)
+    //   - markup_percent_wb: int (optional)
+    //   - purchase_price_type_wb: string (optional)
+    //   - min_stock_wb: int (optional)
+    //   - auto_sync_enabled_wb: int (optional)
+    //   - markup_fix_ozon: int (optional)
+    //   - markup_percent_ozon: int (optional)
+    //   - purchase_price_type_ozon: string (optional)
+    //   - min_stock_ozon: int (optional)
+    //   - auto_sync_enabled_ozon: int (optional)
+    //   - subscription_expires_wb: string (optional)
+    //   - subscription_expires_ozon: string (optional)
+    //   - last_sync_wb: string (optional)
+    //   - last_sync_ozon: string (optional)
+    //   - stock_reset_done_wb: int (optional)
+    //   - stock_reset_done_ozon: int (optional)
+    //
+    // Collection: users/{userId}/items
+    // Document ID: itemId
+    // Fields:
+    //   - user_id: string (required)
+    //   - art: string (required)
+    //   - barcode: string (optional)
+    //   - art_wb: string (optional)
+    //   - offer_id: string (optional)
+    //   - last_stock: int (optional)
+    //   - sima_stock: int (optional)
+    //   - sima_price: number (optional)
+    //   - is_active: int (optional)
+    //
+    // Collection: users/{userId}/logs
+    // Document ID: logId
+    // Fields:
+    //   - user_id: string (required)
+    //   - timestamp: string (required)
+    //   - action: string (required)
+    //   - status: string (required)
+    //   - message: string (optional)
+    //
+    // Collection: promo_codes
+    // Document ID: code
+    // Fields:
+    //   - code: string (required)
+    //   - tariff: string (required)
+    //   - platform: string (optional)
+    //   - expires_at: string (required)
+    //   - is_used: int (optional)
+    //
+    // Collection: global_settings
+    // Document ID: key
+    // Fields:
+    //   - key: string (required)
+    //   - value: string (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "xxoxc1122@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser(data) {
+      return data.user_id is string && data.user_id.size() > 0 &&
+             (!('email' in data) || isValidEmail(data.email));
+    }
+
+    function isValidItem(data) {
+      return data.user_id is string && data.art is string && data.art.size() > 0;
+    }
+
+    function isValidLog(data) {
+      return data.user_id is string && data.timestamp is string &&
+             data.action is string && data.status is string;
+    }
+
+    function isValidPromoCode(data) {
+      return data.code is string && data.tariff is string && data.expires_at is string;
+    }
+
+    function isValidGlobalSetting(data) {
+      return data.key is string && data.value is string;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) && !('role' in request.resource.data);
+      allow update: if (isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.role == resource.data.role) || isAdmin();
+      
+      match /items/{itemId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) && isValidItem(request.resource.data);
+        allow update: if isOwner(userId) && isValidItem(request.resource.data);
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+
+      match /logs/{logId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) && isValidLog(request.resource.data);
+        allow update: if isAdmin();
+        allow delete: if isAdmin();
+      }
+    }
+
+    match /promo_codes/{code} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /global_settings/{key} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+  }
+}
